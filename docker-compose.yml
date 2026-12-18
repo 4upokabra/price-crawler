@@ -1,0 +1,51 @@
+x-app: &app
+  build: .
+  environment: &app-env
+    DATABASE_URL: postgresql://crawler:${POSTGRES_PASSWORD:-crawler}@postgres:5432/crawler
+    REDIS_URL: redis://redis:6379/0
+    DEMOSHOP_URL: http://demo-shop:8000
+    PROXY_LIST: ${PROXY_LIST:-}
+    USER_AGENT_ROTATION: ${USER_AGENT_ROTATION:-false}
+  depends_on: &app-deps
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: crawler, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-crawler}", POSTGRES_DB: crawler}
+    ports: ["5432:5432"]
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "crawler"], interval: 2s, retries: 30}
+
+  redis:
+    image: redis:7.4-alpine
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 2s, retries: 30}
+
+  api:
+    <<: *app
+    ports: ["8000:8000"]
+
+  scheduler:
+    <<: *app
+    command: ["python", "-m", "scheduler.run"]
+    environment:
+      <<: *app-env
+      CRAWL_SCHEDULE: ${CRAWL_SCHEDULE:-books=0 3 * * *;demoshop=*/30 * * * *;laptops_json=0 * * * *}
+
+  # One-off crawls: docker compose run --rm crawler scrapy crawl books
+  crawler:
+    <<: *app
+    profiles: ["crawl"]
+    command: ["scrapy", "list"]
+
+  # The local shop whose prices change (see demoshop/app.py)
+  demo-shop:
+    build: .
+    command: ["uvicorn", "demoshop.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports: ["8001:8000"]
+
+  # Two local forward proxies for the proxy pool (Squid allows private networks by default).
+  proxy-a:
+    image: ubuntu/squid:7.2-26.04_stable
+  proxy-b:
+    image: ubuntu/squid:7.2-26.04_stable
