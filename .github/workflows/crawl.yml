@@ -1,0 +1,41 @@
+name: Crawl
+
+# Real crawls of the sandboxes and the demo shop from a GitHub runner:
+# speed, success rate with and without proxies, conditional GET, price history,
+# Playwright vs embedded JSON. Results in the job summary and the artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["crawler/**", "demoshop/**", "scripts/**", "docker-compose.yml", "Dockerfile"]
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/crawl_bench.sh
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### Crawl runs'
+            python3 - <<'PY'
+          import csv
+          rows = list(csv.DictReader(open("results/crawl_runs.csv")))
+          if rows:
+              print("| " + " | ".join(rows[0]) + " |")
+              print("|" + "---|" * len(rows[0]))
+              for r in rows:
+                  print("| " + " | ".join(r.values()) + " |")
+          PY
+            echo '### Products'; echo '```'; cat results/products-by-source.txt; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        run: docker compose logs --tail=80; tail -n 60 results/*.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crawl
+          path: results/
