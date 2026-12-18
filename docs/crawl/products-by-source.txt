@@ -1,0 +1,3 @@
+books|1000
+demoshop|200
+webscraper|117
