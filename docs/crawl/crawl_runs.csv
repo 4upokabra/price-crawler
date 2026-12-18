@@ -1,0 +1,9 @@
+run_id,spider,requests,responses_ok,not_modified,retries,failed,items,price_changes,pages_per_min,success_pct,seconds,proxies_benched
+books-direct,books,1051,1050,0,0,0,1000,1000,194.2,99.9,324.4,0
+books-incremental,books,1051,50,1000,0,0,0,0,195.4,99.9,322.5,0
+books-proxies-retry,books,1083,1050,0,32,0,1000,0,192.9,97.0,326.6,10
+books-proxies-noretry,books,23,15,0,0,7,14,0,121.6,65.2,7.4,2
+demoshop-day0,demoshop,211,211,0,0,0,200,200,198.1,100.0,63.9,0
+demoshop-day1,demoshop,211,31,180,0,0,20,20,201.8,100.0,62.7,0
+laptops-browser,laptops_browser,2,2,0,0,0,117,117,18.6,100.0,6.5,0
+laptops-json,laptops_json,2,2,0,0,0,117,0,219.5,100.0,0.5,0
