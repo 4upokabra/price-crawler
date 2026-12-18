@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: {POSTGRES_USER: crawler, POSTGRES_PASSWORD: crawler, POSTGRES_DB: crawler}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U crawler" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://crawler:crawler@localhost:5432/crawler
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy $(ls -d crawler api demoshop scheduler 2>/dev/null)
+      - run: pytest -v
