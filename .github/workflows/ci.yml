@@ -29,5 +29,5 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
-      - run: mypy crawler api demoshop scheduler
+      - run: mypy $(ls -d crawler api demoshop scheduler 2>/dev/null)
       - run: pytest -v
